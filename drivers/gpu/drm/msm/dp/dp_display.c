@@ -1525,12 +1525,15 @@ bool msm_dp_wide_bus_available(const struct msm_dp *msm_dp_display)
 {
 	struct msm_dp_display_private *dp;
 
+	if (!msm_dp_display)
+		return true;
+
 	dp = container_of(msm_dp_display, struct msm_dp_display_private, msm_dp_display);
 
 	if (dp->panel->msm_dp_mode.out_fmt_is_yuv_420)
 		return false;
 
-	return dp->wide_bus_supported;
+	return true;
 }
 
 void msm_dp_display_debugfs_init(struct msm_dp *msm_dp_display, struct dentry *root, bool is_edp)

@@ -867,7 +867,7 @@ static int _dpu_kms_drm_obj_init(struct dpu_kms *dpu_kms)
 
 		if ((catalog->sspp[i].features & BIT(DPU_SSPP_CURSOR))
 			&& cursor_planes_idx < max_crtc_count)
-			type = DRM_PLANE_TYPE_CURSOR;
+			type = DRM_PLANE_TYPE_OVERLAY;
 		else if (primary_planes_idx < max_crtc_count)
 			type = DRM_PLANE_TYPE_PRIMARY;
 		else

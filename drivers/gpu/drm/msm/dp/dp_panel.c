@@ -242,7 +242,7 @@ static u32 msm_dp_panel_get_supported_bpp(struct msm_dp_panel *msm_dp_panel,
 		u32 mode_edid_bpp, u32 mode_pclk_khz)
 {
 	const struct msm_dp_link_info *link_info;
-	const u32 max_supported_bpp = 30, min_supported_bpp = 18;
+	const u32 max_supported_bpp = 24, min_supported_bpp = 18; /* Cap at 8 bpc for 120Hz uncompressed */
 	u32 bpp, data_rate_khz;
 
 	bpp = min(mode_edid_bpp, max_supported_bpp);
@@ -798,6 +798,8 @@ int msm_dp_panel_init_panel_info(struct msm_dp_panel *msm_dp_panel)
 	msm_dp_panel->msm_dp_mode.bpp = msm_dp_panel_get_mode_bpp(msm_dp_panel, msm_dp_panel->msm_dp_mode.bpp,
 						      msm_dp_panel->msm_dp_mode.drm_mode.clock);
 
+	if (msm_dp_panel->msm_dp_mode.bpp > 24)
+		msm_dp_panel->msm_dp_mode.bpp = 24;
 	drm_dbg_dp(panel->drm_dev, "updated bpp = %d\n",
 				msm_dp_panel->msm_dp_mode.bpp);
 
