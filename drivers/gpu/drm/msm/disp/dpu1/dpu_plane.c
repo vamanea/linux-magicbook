@@ -885,7 +885,12 @@ static int dpu_plane_atomic_check_nosspp(struct drm_plane *plane,
 			new_plane_state->fb->width, new_plane_state->fb->height,
 			new_plane_state->rotation);
 
-	if ((drm_rect_width(&pipe_cfg->src_rect) > max_linewidth) ||
+	u32 num_lm = crtc_state->adjusted_mode.hdisplay >
+		pdpu->catalog->caps->max_mixer_width ? 2 : 1;
+
+	if ((drm_rect_width(&pipe_cfg->src_rect) > pdpu->catalog->caps->max_mixer_width) ||
+	    (num_lm > 1 && drm_rect_width(&pipe_cfg->src_rect) > (crtc_state->adjusted_mode.hdisplay / num_lm)) ||
+	    (drm_rect_width(&pipe_cfg->src_rect) > max_linewidth) ||
 	     _dpu_plane_calc_clk(&crtc_state->adjusted_mode, pipe_cfg) > max_mdp_clk_rate) {
 		if (drm_rect_width(&pipe_cfg->src_rect) > 2 * max_linewidth) {
 			DPU_DEBUG_PLANE(pdpu, "invalid src " DRM_RECT_FMT " line:%u\n",
@@ -1202,12 +1207,16 @@ static int dpu_plane_assign_resource_in_stage(struct dpu_sw_pipe *pipe,
 					      struct drm_plane_state *plane_state,
 					      struct dpu_global_state *global_state,
 					      struct drm_crtc *crtc,
+					      const struct drm_crtc_state *crtc_state,
 					      struct dpu_rm_sspp_requirements *reqs)
 {
 	struct drm_plane *plane = plane_state->plane;
 	struct dpu_kms *dpu_kms = _dpu_plane_get_kms(plane);
 	struct dpu_sw_pipe *r_pipe = pipe + 1;
 	struct dpu_sw_pipe_cfg *r_pipe_cfg = pipe_cfg + 1;
+	u32 num_lm = (crtc_state &&
+		      crtc_state->adjusted_mode.hdisplay >
+		      dpu_kms->catalog->caps->max_mixer_width) ? 2 : 1;
 
 	if (drm_rect_width(&pipe_cfg->src_rect) == 0)
 		return 0;
@@ -1221,7 +1230,8 @@ static int dpu_plane_assign_resource_in_stage(struct dpu_sw_pipe *pipe,
 	if (drm_rect_width(&r_pipe_cfg->src_rect) == 0)
 		return 0;
 
-	if (dpu_plane_try_multirect_parallel(pipe, pipe_cfg, r_pipe, r_pipe_cfg,
+	if (num_lm <= 1 &&
+	    dpu_plane_try_multirect_parallel(pipe, pipe_cfg, r_pipe, r_pipe_cfg,
 					      pipe->sspp,
 					      msm_framebuffer_format(plane_state->fb),
 					      dpu_kms->catalog->caps->max_linewidth))
@@ -1289,7 +1299,7 @@ static int dpu_plane_virtual_assign_resources(struct drm_crtc *crtc,
 		ret = dpu_plane_assign_resource_in_stage(pipe, pipe_cfg,
 							 plane_state,
 							 global_state,
-							 crtc, &reqs);
+							 crtc, crtc_state, &reqs);
 		if (ret)
 			return ret;
 	}

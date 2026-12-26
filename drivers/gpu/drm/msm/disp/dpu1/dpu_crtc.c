@@ -573,15 +573,28 @@ static void _dpu_crtc_blend_setup(struct drm_crtc *crtc)
 
 		/*
 		 * call dpu_hw_ctl_setup_blendstage() to blend layers per stage cfg.
-		 * stage data is shared between PIPES_PER_STAGE pipes.
+		 * In dual mixer mode (num_mixers == 2), mixer 0 gets pipe 0 (left half)
+		 * and mixer 1 gets pipe 1 (right half).
 		 */
+		struct dpu_hw_stage_cfg lm_stage_cfg;
+		struct dpu_hw_stage_cfg *p_stage_cfg = &stage_cfg[i / PIPES_PER_STAGE];
+
+		if (cstate->num_mixers > 1) {
+			int s;
+
+			memset(&lm_stage_cfg, 0, sizeof(lm_stage_cfg));
+			for (s = 0; s < DPU_STAGE_MAX; s++) {
+				lm_stage_cfg.stage[s][0] = p_stage_cfg->stage[s][i];
+				lm_stage_cfg.multirect_index[s][0] = p_stage_cfg->multirect_index[s][i];
+			}
+			p_stage_cfg = &lm_stage_cfg;
+		}
+
 		if (ctl->ops.setup_blendstage)
-			ctl->ops.setup_blendstage(ctl, mixer[i].hw_lm->idx,
-				&stage_cfg[i / PIPES_PER_STAGE]);
+			ctl->ops.setup_blendstage(ctl, mixer[i].hw_lm->idx, p_stage_cfg);
 
 		if (lm->ops.setup_blendstage)
-			lm->ops.setup_blendstage(lm, mixer[i].hw_lm->idx,
-				&stage_cfg[i / PIPES_PER_STAGE]);
+			lm->ops.setup_blendstage(lm, mixer[i].hw_lm->idx, p_stage_cfg);
 	}
 }
 

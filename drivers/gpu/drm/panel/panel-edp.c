@@ -40,7 +40,37 @@
 #include <drm/drm_crtc.h>
 #include <drm/drm_device.h>
 #include <drm/drm_edid.h>
+#include <drm/drm_modes.h>
 #include <drm/drm_panel.h>
+
+static const struct drm_display_mode edo_146_3k_modes[] = {
+	{
+		.clock = 900864,
+		.hdisplay = 3120,
+		.hsync_start = 3120 + 212,
+		.hsync_end = 3120 + 212 + 4,
+		.htotal = 3120 + 212 + 4 + 64,
+		.vdisplay = 2080,
+		.vsync_start = 2080 + 122,
+		.vsync_end = 2080 + 122 + 1,
+		.vtotal = 2080 + 122 + 1 + 5,
+		.flags = DRM_MODE_FLAG_NHSYNC | DRM_MODE_FLAG_NVSYNC,
+		.type = DRM_MODE_TYPE_DRIVER | DRM_MODE_TYPE_PREFERRED,
+	},
+	{
+		.clock = 900864,
+		.hdisplay = 3120,
+		.hsync_start = 3120 + 212,
+		.hsync_end = 3120 + 212 + 4,
+		.htotal = 3120 + 212 + 4 + 64,
+		.vdisplay = 2080,
+		.vsync_start = 2080 + 2330,
+		.vsync_end = 2080 + 2330 + 1,
+		.vtotal = 2080 + 2330 + 1 + 5,
+		.flags = DRM_MODE_FLAG_NHSYNC | DRM_MODE_FLAG_NVSYNC,
+		.type = DRM_MODE_TYPE_DRIVER,
+	},
+};
 
 /**
  * struct panel_delay - Describes delays for a simple panel.
@@ -613,8 +643,11 @@ static int panel_edp_get_modes(struct drm_panel *panel,
 	if (p->ddc) {
 		pm_runtime_get_sync(panel->dev);
 
-		if (!p->drm_edid)
-			p->drm_edid = drm_edid_read_ddc(connector, p->ddc);
+		if (!p->drm_edid) {
+			p->drm_edid = drm_edid_read_base_block(p->ddc);
+			if (!p->drm_edid)
+				p->drm_edid = drm_edid_read_ddc(connector, p->ddc);
+		}
 
 		drm_edid_connector_update(connector, p->drm_edid);
 
@@ -844,6 +877,11 @@ static int generic_edp_panel_probe(struct device *dev, struct panel_edp *panel)
 
 		/* Update the delay; everything else comes from EDID */
 		desc->delay = *panel->detected_panel->delay;
+		if (product_id == 0x4179) {
+			desc->modes = edo_146_3k_modes;
+			desc->num_modes = ARRAY_SIZE(edo_146_3k_modes);
+			desc->bpc = 8;
+		}
 	}
 
 exit:
